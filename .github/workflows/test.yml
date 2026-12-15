@@ -1,0 +1,38 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  forge:
+    name: forge test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Install dependencies (if lib/ is not committed)
+        run: |
+          if [ ! -d lib/forge-std/src ]; then
+            forge install foundry-rs/forge-std --no-git
+          fi
+          if [ ! -d lib/openzeppelin-contracts/contracts ]; then
+            forge install OpenZeppelin/openzeppelin-contracts --no-git
+          fi
+
+      - name: Build
+        run: forge build --sizes
+
+      - name: Test
+        run: forge test -vvv
+        env:
+          FOUNDRY_PROFILE: ci
+
+      - name: Coverage
+        run: forge coverage --report summary --no-match-coverage "(test|script)/"

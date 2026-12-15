@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MiniAMM — dApp</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --panel2: #1c232d; --line: #2a3340;
+    --text: #e6edf3; --muted: #8b98a8; --accent: #5b9cff; --accent2: #3fb68b;
+    --warn: #e3a33b; --danger: #ef5a5a; --radius: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+           padding: 16px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0;
+           background: rgba(13,17,23,.92); backdrop-filter: blur(6px); z-index: 5; }
+  header h1 { font-size: 17px; margin: 0; }
+  header h1 span { color: var(--muted); font-weight: 400; }
+  main { max-width: 1240px; margin: 0 auto; padding: 20px 24px 60px; display: grid;
+         grid-template-columns: 400px 1fr; gap: 20px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted);
+             margin: 0 0 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
+  input, select { width: 100%; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+                  border-radius: 8px; padding: 8px 10px; font: inherit; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input.big { font-size: 20px; padding: 10px 12px; font-variant-numeric: tabular-nums; }
+  .row { display: flex; gap: 8px; align-items: end; }
+  .row > * { flex: 1; min-width: 0; }
+  .row > .shrink { flex: 0 0 auto; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px;
+           font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+  button.green { background: var(--accent2); }
+  button.small { padding: 5px 10px; font-size: 12px; }
+  button.wide { width: 100%; margin-top: 14px; padding: 11px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .mt { margin-top: 12px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .kv div:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .pill { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600;
+          background: var(--panel2); border: 1px solid var(--line); color: var(--muted); }
+  .pill.ok { color: var(--accent2); border-color: var(--accent2); }
+  .pill.bad { color: var(--danger); border-color: var(--danger); }
+  .pill.warn { color: var(--warn); border-color: var(--warn); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.45; }
+  .muted { color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .stat .v { font-size: 18px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stat .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs button { background: var(--panel2); color: var(--muted); border: 1px solid var(--line); }
+  .tabs button.active { color: #fff; border-color: var(--accent); background: #1d2a3d; }
+  .pane { display: none; }
+  .pane.active { display: block; }
+  .flip { display: flex; justify-content: center; margin: 6px 0 -4px; }
+  .flip button { border-radius: 999px; width: 36px; height: 36px; padding: 0; font-size: 18px; }
+  .box { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 12px; }
+  .impact.low { color: var(--accent2); } .impact.mid { color: var(--warn); } .impact.high { color: var(--danger); }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .charts { grid-template-columns: 1fr; } }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart .t { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  #log { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+  #log .item { background: var(--panel2); border-radius: 8px; padding: 7px 10px; font-size: 12px; border-left: 3px solid var(--line); }
+  #log .item.ok { border-left-color: var(--accent2); }
+  #log .item.err { border-left-color: var(--danger); }
+  #log .item.info { border-left-color: var(--accent); }
+  #toast { position: fixed; right: 20px; bottom: 20px; max-width: 440px; padding: 12px 16px; border-radius: 10px;
+           background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.4);
+           display: none; z-index: 20; line-height: 1.4; }
+  #toast.err { border-color: var(--danger); } #toast.ok { border-color: var(--accent2); }
+  .hidden { display: none !important; }
+  input[type=range] { padding: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MiniAMM <span>· x · y = k</span></h1>
+  <div class="row" style="flex:0 0 auto; align-items:center">
+    <span id="netPill" class="pill">not connected</span>
+    <span id="accPill" class="pill mono hidden"></span>
+  </div>
+</header>
+
+<main>
+  <!-- =================== LEFT =================== -->
+  <div class="col">
+    <section class="card">
+      <h2>1 · Connect</h2>
+      <div class="tabs">
+        <button id="modeLocal" class="active">Local anvil</button>
+        <button id="modeWallet">Browser wallet</button>
+      </div>
+      <label>RPC URL</label>
+      <input id="rpcUrl" value="http://127.0.0.1:8545" />
+      <div id="localOpts">
+        <label>Act as anvil account</label>
+        <select id="accountSel"></select>
+        <div class="hint">anvil's public dev keys — only for a local node.</div>
+      </div>
+      <label>MiniAMM pool address</label>
+      <div class="row">
+        <input id="poolAddr" class="mono" placeholder="0x…" />
+      </div>
+      <label>…or pick <span class="mono">broadcast/DeployLocal.s.sol/31337/run-latest.json</span></label>
+      <input id="broadcastFile" type="file" accept=".json" />
+      <button id="connectBtn" class="wide">Connect &amp; load pool</button>
+    </section>
+
+    <section class="card">
+      <div class="tabs" style="margin-bottom:14px">
+        <button class="active" data-tab="swap">Swap</button>
+        <button data-tab="add">Add liquidity</button>
+        <button data-tab="remove">Remove</button>
+        <button data-tab="tokens">Tokens</button>
+      </div>
+
+      <!-- SWAP -->
+      <div class="pane active" id="pane-swap">
+        <label>You pay (<span id="inSym">A</span>) <span class="muted" style="float:right">balance <span id="inBal">—</span></span></label>
+        <input id="swapIn" class="big" value="10000" />
+        <div class="flip"><button id="flipBtn" class="secondary" title="Flip direction">⇅</button></div>
+        <label>You receive (<span id="outSym">B</span>, estimated)</label>
+        <input id="swapOut" class="big" readonly />
+        <div class="box kv" id="swapInfo">
+          <div>Spot price</div><div id="spot">—</div>
+          <div>Your price</div><div id="execPrice">—</div>
+          <div>Price impact</div><div id="impact">—</div>
+          <div>Fee (0.3%)</div><div id="feeAmt">—</div>
+          <div>Minimum received</div><div id="minOut">—</div>
+        </div>
+        <div class="row">
+          <div><label>Slippage tolerance %</label><input id="slip" value="0.5" /></div>
+          <div><label>Recipient</label><input id="swapTo" class="mono" placeholder="me" /></div>
+        </div>
+        <button id="swapBtn" class="wide">Swap</button>
+        <div class="hint">If the price moves past your tolerance before the transaction lands, the pool reverts with <span class="mono">SlippageExceeded</span>.</div>
+      </div>
+
+      <!-- ADD -->
+      <div class="pane" id="pane-add">
+        <label>Token A <span class="muted" style="float:right">balance <span id="balA2">—</span></span></label>
+        <input id="addA" class="big" value="1000" />
+        <label>Token B <span class="muted" style="float:right">balance <span id="balB2">—</span></span></label>
+        <input id="addB" class="big" value="4000" />
+        <label class="hint" style="display:flex; gap:8px; align-items:center"><input id="autoRatio" type="checkbox" checked style="width:auto"> keep pool ratio while typing</label>
+        <div class="box kv">
+          <div>Will take A</div><div id="useA">—</div>
+          <div>Will take B</div><div id="useB">—</div>
+          <div>LP shares</div><div id="addShares">—</div>
+          <div>Your pool share after</div><div id="addPct">—</div>
+        </div>
+        <label>Slippage tolerance % (for minShares)</label>
+        <input id="slipAdd" value="0.5" />
+        <button id="addBtn" class="wide green">Add liquidity</button>
+        <div class="hint">Only the amounts that keep the pool ratio are taken; the excess stays in your wallet.</div>
+      </div>
+
+      <!-- REMOVE -->
+      <div class="pane" id="pane-remove">
+        <label>Your LP shares: <b id="myLp">—</b></label>
+        <input id="remPct" type="range" min="0" max="100" value="50" />
+        <div class="row"><div><label>Shares to burn</label><input id="remShares" class="big" /></div>
+          <div class="shrink"><label>&nbsp;</label><button id="remMax" class="secondary">Max</button></div></div>
+        <div class="box kv">
+          <div>You get A</div><div id="getA">—</div>
+          <div>You get B</div><div id="getB">—</div>
+        </div>
+        <label>Slippage tolerance %</label>
+        <input id="slipRem" value="0.5" />
+        <button id="remBtn" class="wide">Remove liquidity</button>
+        <div class="hint">1000 shares are locked at <span class="mono">0xdEaD</span> forever, so the pool can never be fully emptied.</div>
+      </div>
+
+      <!-- TOKENS -->
+      <div class="pane" id="pane-tokens">
+        <div class="kv"><div>Your A</div><div id="balA3">—</div><div>Your B</div><div id="balB3">—</div></div>
+        <label>Amount</label>
+        <input id="tokAmt" value="100000" />
+        <div class="row mt">
+          <button id="mintA" class="secondary">Mint A to me</button>
+          <button id="mintB" class="secondary">Mint B to me</button>
+        </div>
+        <label class="mt">Donations (send tokens straight to the pool)</label>
+        <div class="row">
+          <button id="donA" class="secondary">Donate A</button>
+          <button id="donB" class="secondary">Donate B</button>
+        </div>
+        <div class="row mt">
+          <button id="syncBtn" class="secondary">sync()</button>
+          <button id="skimBtn" class="secondary">skim() to me</button>
+        </div>
+        <div class="hint">A donation does <b>not</b> change the price: reserves are internal accounting. <span class="mono">sync</span> accepts the donation into the reserves, <span class="mono">skim</span> sends it out. Mint works only with the test tokens.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- =================== RIGHT =================== -->
+  <div class="col">
+    <section class="card">
+      <h2>Pool <button id="refreshBtn" class="secondary small">Refresh</button></h2>
+      <div class="stats">
+        <div class="stat"><div class="l">Reserve A</div><div class="v" id="rA">—</div><div class="s" id="symA"></div></div>
+        <div class="stat"><div class="l">Reserve B</div><div class="v" id="rB">—</div><div class="s" id="symB"></div></div>
+        <div class="stat"><div class="l">Price</div><div class="v" id="price">—</div><div class="s" id="priceInv"></div></div>
+        <div class="stat"><div class="l">Your LP</div><div class="v" id="lpPct">—</div><div class="s" id="lpAbs"></div></div>
+      </div>
+      <div class="kv mt">
+        <div>k = reserveA × reserveB</div><div id="kVal" class="mono">—</div>
+        <div>LP total supply</div><div id="supply">—</div>
+        <div>Unaccounted (donations) A / B</div><div id="extra">—</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>How the swap moves the pool</h2>
+      <div class="charts">
+        <div class="chart"><div class="t">Reserves on the curve x·y = k (before → after your swap)</div><div id="curve"></div></div>
+        <div class="chart"><div class="t">Price impact vs trade size (the bigger the trade, the worse the price)</div><div id="impactChart"></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Activity</h2>
+      <div id="log"></div>
+    </section>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script type="module">
+import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.min.js";
+
+// ------------------------------------------------------------------ ABIs
+const AMM_ABI = [
+  "function tokenA() view returns (address)",
+  "function tokenB() view returns (address)",
+  "function reserveA() view returns (uint256)",
+  "function reserveB() view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
+  "function balanceOf(address) view returns (uint256)",
+  "function quote(uint256,uint256,uint256) pure returns (uint256)",
+  "function getAmountOut(uint256,uint256,uint256) pure returns (uint256)",
+  "function getAmountIn(uint256,uint256,uint256) pure returns (uint256)",
+  "function addLiquidity(uint256 amountADesired, uint256 amountBDesired, uint256 minShares) returns (uint256,uint256,uint256)",
+  "function removeLiquidity(uint256 shares, uint256 minAmountA, uint256 minAmountB) returns (uint256,uint256)",
+  "function swap(address tokenIn, uint256 amountIn, uint256 minAmountOut, address to) returns (uint256)",
+  "function sync()",
+  "function skim(address to)",
+  "error InsufficientAmount()", "error InsufficientLiquidity()", "error InsufficientLiquidityMinted()",
+  "error InsufficientLiquidityBurned()", "error InsufficientOutputAmount()",
+  "error SlippageExceeded(uint256 actual, uint256 minimum)", "error InvalidToken()", "error InvalidRecipient()",
+  "error ReentrancyGuardReentrantCall()", "error SafeERC20FailedOperation(address token)",
+  "error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)",
+  "error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)",
+];
+const TOKEN_ABI = [
+  "function symbol() view returns (string)",
+  "function decimals() view returns (uint8)",
+  "function balanceOf(address) view returns (uint256)",
+  "function allowance(address,address) view returns (uint256)",
+  "function approve(address,uint256) returns (bool)",
+  "function transfer(address,uint256) returns (bool)",
+  "function mint(address,uint256)",
+];
+const ERR_IFACE = new ethers.Interface(AMM_ABI.filter(s => s.startsWith("error")));
+const ERR_TEXT = {
+  InsufficientAmount: "Amount must be greater than 0.",
+  InsufficientLiquidity: "The pool is empty (or you asked for the whole reserve).",
+  InsufficientLiquidityMinted: "This deposit would mint 0 shares (first deposit needs sqrt(A·B) > 1000).",
+  InsufficientLiquidityBurned: "Too few shares: you would receive 0 of a token.",
+  InsufficientOutputAmount: "Trade too small: you would receive 0.",
+  SlippageExceeded: "The pool gives less than your minimum. Increase slippage tolerance or trade less.",
+  InvalidToken: "Token is not part of this pool.",
+  InvalidRecipient: "Recipient must not be the zero address.",
+  ERC20InsufficientBalance: "Not enough tokens (or LP shares) in your wallet.",
+  ERC20InsufficientAllowance: "The pool is not approved to spend this token.",
+};
+const ANVIL_MNEMONIC = "test test test test test test test test test test test junk";
+
+// ------------------------------------------------------------------ state
+const S = { mode: "local", provider: null, signer: null, me: null,
+  amm: null, A: null, B: null, symA: "A", symB: "B", decA: 18, decB: 18,
+  rA: 0n, rB: 0n, supply: 0n, myLp: 0n, balA: 0n, balB: 0n, aToB: true };
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { return localStorage.getItem("amm:" + k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("amm:" + k, v); } catch {} },
+};
+
+// ------------------------------------------------------------------ helpers
+const short = (a) => a ? a.slice(0, 6) + "…" + a.slice(-4) : "—";
+const num = (v, dec = 18) => Number(ethers.formatUnits(v, dec));
+const fmt = (v, dec = 18, dp = 4) => num(v, dec).toLocaleString(undefined, { maximumFractionDigits: dp });
+const fmtN = (n, dp = 4) => Number(n).toLocaleString(undefined, { maximumFractionDigits: dp });
+const parse = (s, dec = 18) => ethers.parseUnits(String(s).replace(/[\s_,]/g, "") || "0", dec);
+const bpsOf = (pctStr) => BigInt(Math.round(Math.max(0, Math.min(50, Number(pctStr) || 0)) * 100)); // % -> basis points
+const minWithSlip = (v, pctStr) => v * (10000n - bpsOf(pctStr)) / 10000n;
+
+function toast(msg, kind = "info") {
+  const t = $("toast"); t.textContent = msg; t.className = kind; t.style.display = "block";
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.style.display = "none"), 6500);
+}
+function log(msg, kind = "info") {
+  const d = document.createElement("div");
+  d.className = "item " + kind;
+  d.innerHTML = `<span class="muted">${new Date().toLocaleTimeString()}</span> · ${msg}`;
+  $("log").prepend(d);
+}
+function decodeError(e) {
+  if (e?.revert?.name) {
+    const n = e.revert.name;
+    return `${n}${e.revert.args?.length ? "(" + e.revert.args.join(", ") + ")" : ""} — ${ERR_TEXT[n] ?? ""}`;
+  }
+  const data = e?.data ?? e?.info?.error?.data?.data ?? e?.info?.error?.data ?? e?.error?.data;
+  if (typeof data === "string" && data.startsWith("0x") && data.length >= 10) {
+    try { const p = ERR_IFACE.parseError(data); if (p) return `${p.name}(${p.args.join(", ")}) — ${ERR_TEXT[p.name] ?? ""}`; } catch {}
+  }
+  if (e?.code === "ACTION_REJECTED") return "Transaction rejected in wallet.";
+  return e?.shortMessage ?? e?.reason ?? e?.message ?? String(e);
+}
+async function send(label, fn) {
+  if (!S.signer || !S.amm) return toast("Connect and load a pool first.", "err");
+  try {
+    log(`${label}: sending…`);
+    const tx = await fn();
+    const rc = await tx.wait();
+    log(`${label}: confirmed in block ${rc.blockNumber} <span class="mono">${short(tx.hash)}</span>`, "ok");
+    toast(`${label}: done`, "ok");
+    await refresh();
+    return rc;
+  } catch (e) {
+    const m = decodeError(e);
+    log(`${label}: <b>failed</b> — ${m}`, "err");
+    toast(`${label} failed: ${m}`, "err");
+  }
+}
+async function ensureAllowance(token, amount, sym) {
+  const cur = await token.allowance(S.me, S.amm.target);
+  if (cur >= amount) return true;
+  const rc = await send(`Approve ${sym}`, () => token.approve(S.amm.target, ethers.MaxUint256));
+  return !!rc;
+}
+
+// local copies of the contract math (identical integer formulas) for instant previews
+const getAmountOut = (amountIn, rIn, rOut) => {
+  if (amountIn <= 0n || rIn === 0n || rOut === 0n) return 0n;
+  const f = amountIn * 997n;
+  return f * rOut / (rIn * 1000n + f);
+};
+const quote = (a, rIn, rOut) => (a <= 0n || rIn === 0n) ? 0n : a * rOut / rIn;
+const isqrt = (n) => { if (n < 2n) return n; let x = n, y = (x + 1n) / 2n; while (y < x) { x = y; y = (x + n / x) / 2n; } return x; };
+
+// ------------------------------------------------------------------ connect / load
+function fillAccounts() {
+  const sel = $("accountSel");
+  for (let i = 0; i < 10; i++) {
+    const w = ethers.HDNodeWallet.fromPhrase(ANVIL_MNEMONIC, undefined, `m/44'/60'/0'/0/${i}`);
+    const o = document.createElement("option");
+    o.value = i; o.textContent = `#${i} ${short(w.address)}${i === 0 ? "  (deployer, has tokens + LP)" : ""}`;
+    sel.appendChild(o);
+  }
+  sel.value = store.get("acc", "0");
+}
+function setMode(m) {
+  S.mode = m; store.set("mode", m);
+  $("modeLocal").classList.toggle("active", m === "local");
+  $("modeWallet").classList.toggle("active", m === "wallet");
+  $("localOpts").classList.toggle("hidden", m !== "local");
+}
+async function connect() {
+  try {
+    const rpc = $("rpcUrl").value.trim(); store.set("rpc", rpc);
+    if (S.mode === "local") {
+      S.provider = new ethers.JsonRpcProvider(rpc, undefined, { cacheTimeout: -1, batchMaxCount: 1 });
+      const i = $("accountSel").value; store.set("acc", i);
+      S.signer = ethers.HDNodeWallet.fromPhrase(ANVIL_MNEMONIC, undefined, `m/44'/60'/0'/0/${i}`).connect(S.provider);
+    } else {
+      if (!window.ethereum) throw new Error("No browser wallet found. Use Local mode, or serve this page over http and install MetaMask.");
+      const bp = new ethers.BrowserProvider(window.ethereum);
+      await bp.send("eth_requestAccounts", []);
+      S.provider = bp; S.signer = await bp.getSigner();
+      window.ethereum.on?.("accountsChanged", () => connect());
+      window.ethereum.on?.("chainChanged", () => location.reload());
+    }
+    S.me = await S.signer.getAddress();
+    const net = await S.provider.getNetwork();
+    $("netPill").textContent = `chain ${net.chainId}${Number(net.chainId) === 31337 ? " · anvil" : ""}`;
+    $("netPill").className = "pill ok";
+    $("accPill").textContent = short(S.me); $("accPill").classList.remove("hidden");
+
+    const addr = $("poolAddr").value.trim();
+    if (!ethers.isAddress(addr)) throw new Error("Enter the MiniAMM pool address (printed by DeployLocal / start.sh).");
+    if ((await S.provider.getCode(addr)) === "0x") throw new Error("No contract at this address. Did anvil restart? Re-run DeployLocal or start.sh.");
+    store.set("pool", addr);
+    S.amm = new ethers.Contract(addr, AMM_ABI, S.signer);
+    const [a, b] = await Promise.all([S.amm.tokenA(), S.amm.tokenB()]);
+    S.A = new ethers.Contract(a, TOKEN_ABI, S.signer);
+    S.B = new ethers.Contract(b, TOKEN_ABI, S.signer);
+    [S.symA, S.symB, S.decA, S.decB] = await Promise.all([
+      S.A.symbol().catch(() => "A"), S.B.symbol().catch(() => "B"),
+      S.A.decimals().then(Number).catch(() => 18), S.B.decimals().then(Number).catch(() => 18),
+    ]);
+    log(`Connected as <span class="mono">${S.me}</span>, pool ${S.symA}/${S.symB} at <span class="mono">${short(addr)}</span>`, "ok");
+    await refresh();
+  } catch (e) {
+    toast(decodeError(e), "err"); log("Connect failed: " + decodeError(e), "err");
+  }
+}
+
+async function refresh() {
+  if (!S.amm) return;
+  try {
+    const [rA, rB, supply, myLp, balA, balB, poolA, poolB] = await Promise.all([
+      S.amm.reserveA(), S.amm.reserveB(), S.amm.totalSupply(), S.amm.balanceOf(S.me),
+      S.A.balanceOf(S.me), S.B.balanceOf(S.me), S.A.balanceOf(S.amm.target), S.B.balanceOf(S.amm.target),
+    ]);
+    Object.assign(S, { rA, rB, supply, myLp, balA, balB });
+    $("rA").textContent = fmt(rA, S.decA, 2); $("symA").textContent = S.symA;
+    $("rB").textContent = fmt(rB, S.decB, 2); $("symB").textContent = S.symB;
+    if (rA > 0n && rB > 0n) {
+      const p = num(rB, S.decB) / num(rA, S.decA);
+      $("price").textContent = fmtN(p, 6);
+      $("priceInv").textContent = `${S.symB} per 1 ${S.symA} · ${fmtN(1 / p, 6)} ${S.symA} per ${S.symB}`;
+    } else { $("price").textContent = "empty"; $("priceInv").textContent = "add liquidity first"; }
+    $("lpPct").textContent = supply > 0n ? fmtN(Number(myLp * 1000000n / supply) / 10000, 4) + "%" : "—";
+    $("lpAbs").textContent = `${myLp.toLocaleString()} shares`;
+    $("kVal").textContent = (rA * rB).toLocaleString();
+    $("supply").textContent = supply.toLocaleString();
+    $("extra").textContent = `${fmt(poolA - rA, S.decA)} / ${fmt(poolB - rB, S.decB)}`;
+    for (const [id, v, d, s] of [["balA2", balA, S.decA, S.symA], ["balB2", balB, S.decB, S.symB], ["balA3", balA, S.decA, S.symA], ["balB3", balB, S.decB, S.symB]])
+      $(id).textContent = `${fmt(v, d, 2)} ${s}`;
+    $("myLp").textContent = myLp.toLocaleString();
+    updateSwap(); updateAdd(); updateRemove();
+  } catch (e) { toast(decodeError(e), "err"); log("Refresh failed: " + decodeError(e), "err"); }
+}
+
+// ------------------------------------------------------------------ swap preview
+function swapSides() {
+  return S.aToB
+    ? { tIn: S.A, tOut: S.B, rIn: S.rA, rOut: S.rB, dIn: S.decA, dOut: S.decB, sIn: S.symA, sOut: S.symB, bal: S.balA }
+    : { tIn: S.B, tOut: S.A, rIn: S.rB, rOut: S.rA, dIn: S.decB, dOut: S.decA, sIn: S.symB, sOut: S.symA, bal: S.balB };
+}
+function updateSwap() {
+  const s = swapSides();
+  $("inSym").textContent = s.sIn; $("outSym").textContent = s.sOut;
+  $("inBal").textContent = fmt(s.bal, s.dIn, 2);
+  let amountIn = 0n; try { amountIn = parse($("swapIn").value, s.dIn); } catch {}
+  const out = getAmountOut(amountIn, s.rIn, s.rOut);
+  $("swapOut").value = out > 0n ? ethers.formatUnits(out, s.dOut) : "0";
+  if (s.rIn > 0n && amountIn > 0n) {
+    const spot = num(s.rOut, s.dOut) / num(s.rIn, s.dIn);
+    const exec = num(out, s.dOut) / num(amountIn, s.dIn);
+    const impact = (1 - exec / spot) * 100;
+    $("spot").textContent = `1 ${s.sIn} = ${fmtN(spot, 6)} ${s.sOut}`;
+    $("execPrice").textContent = `1 ${s.sIn} = ${fmtN(exec, 6)} ${s.sOut}`;
+    const el = $("impact"); el.textContent = fmtN(impact, 3) + "%";
+    el.className = "impact " + (impact < 1 ? "low" : impact < 5 ? "mid" : "high");
+    $("feeAmt").textContent = `${fmt(amountIn * 3n / 1000n, s.dIn)} ${s.sIn}`;
+    $("minOut").textContent = `${fmt(minWithSlip(out, $("slip").value), s.dOut)} ${s.sOut}`;
+  } else { for (const id of ["spot", "execPrice", "impact", "feeAmt", "minOut"]) $(id).textContent = "—"; }
+  drawCurve(amountIn, out); drawImpact(amountIn);
+}
+
+// ------------------------------------------------------------------ add / remove previews
+function addPreview() {
+  let a = 0n, b = 0n; try { a = parse($("addA").value, S.decA); b = parse($("addB").value, S.decB); } catch {}
+  if (a === 0n || b === 0n) return null;
+  if (S.supply === 0n) {
+    const root = isqrt(a * b);
+    return { usedA: a, usedB: b, shares: root > 1000n ? root - 1000n : 0n, supplyAfter: root };
+  }
+  const optB = quote(a, S.rA, S.rB);
+  let usedA, usedB;
+  if (optB <= b) { usedA = a; usedB = optB; } else { usedA = quote(b, S.rB, S.rA); usedB = b; }
+  const s1 = usedA * S.supply / S.rA, s2 = usedB * S.supply / S.rB;
+  const shares = s1 < s2 ? s1 : s2;
+  return { usedA, usedB, shares, supplyAfter: S.supply + shares };
+}
+function updateAdd() {
+  const p = addPreview();
+  $("useA").textContent = p ? `${fmt(p.usedA, S.decA)} ${S.symA}` : "—";
+  $("useB").textContent = p ? `${fmt(p.usedB, S.decB)} ${S.symB}` : "—";
+  $("addShares").textContent = p ? p.shares.toLocaleString() : "—";
+  $("addPct").textContent = p && p.supplyAfter > 0n ? fmtN(Number((S.myLp + p.shares) * 1000000n / p.supplyAfter) / 10000, 4) + "%" : "—";
+}
+function remShares() { try { return BigInt($("remShares").value.replace(/[\s_,]/g, "") || "0"); } catch { return 0n; } }
+function updateRemove() {
+  const sh = remShares();
+  const ok = S.supply > 0n && sh > 0n;
+  $("getA").textContent = ok ? `${fmt(sh * S.rA / S.supply, S.decA)} ${S.symA}` : "—";
+  $("getB").textContent = ok ? `${fmt(sh * S.rB / S.supply, S.decB)} ${S.symB}` : "—";
+}
+function setRemoveFromPct() {
+  const pct = BigInt($("remPct").value);
+  $("remShares").value = (S.myLp * pct / 100n).toString();
+  updateRemove();
+}
+
+// ------------------------------------------------------------------ charts
+function drawCurve(amountIn, out) {
+  const W = 420, H = 260, L = 50, R = 12, T = 12, B = 34;
+  if (S.rA === 0n || S.rB === 0n) { $("curve").innerHTML = `<div class="muted">Pool is empty.</div>`; return; }
+  const x0 = num(S.rA, S.decA), y0 = num(S.rB, S.decB);
+  let x1 = x0, y1 = y0;
+  if (amountIn > 0n && out > 0n) {
+    if (S.aToB) { x1 = x0 + num(amountIn, S.decA); y1 = y0 - num(out, S.decB); }
+    else { y1 = y0 + num(amountIn, S.decB); x1 = x0 - num(out, S.decA); }
+  }
+  const k = x0 * y0;
+  const xmax = Math.max(x0, x1) * 2.2, ymax = Math.max(y0, y1) * 2.2;
+  const xmin = Math.min(k / ymax, x1, x0) * 0.6;
+  const X = (x) => L + (x - xmin) / (xmax - xmin) * (W - L - R);
+  const Y = (y) => T + (1 - y / ymax) * (H - T - B);
+  let d = "";
+  for (let i = 0; i <= 120; i++) {
+    const x = xmin + (xmax - xmin) * i / 120, y = k / x;
+    if (y > ymax) continue;
+    d += `${d ? "L" : "M"}${X(x).toFixed(1)},${Y(y).toFixed(1)} `;
+  }
+  const moved = x1 !== x0;
+  $("curve").innerHTML = `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="x times y equals k curve">
+    <line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="var(--line)"/>
+    <line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="var(--line)"/>
+    <text x="${W - R}" y="${H - 10}" fill="var(--muted)" font-size="11" text-anchor="end">reserve ${S.symA} →</text>
+    <text x="${L - 6}" y="${T + 10}" fill="var(--muted)" font-size="11" text-anchor="end">${S.symB}</text>
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    ${moved ? `<line x1="${X(x0)}" y1="${Y(y0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 3"/>` : ""}
+    <circle cx="${X(x0)}" cy="${Y(y0)}" r="5" fill="var(--text)"/>
+    <text x="${X(x0) + 8}" y="${Y(y0) - 8}" fill="var(--text)" font-size="11">now</text>
+    ${moved ? `<circle cx="${X(x1)}" cy="${Y(y1)}" r="5" fill="var(--warn)"/>
+      <text x="${X(x1) + 8}" y="${Y(y1) + 16}" fill="var(--warn)" font-size="11">after swap (slightly above the curve: fee)</text>` : ""}
+  </svg>`;
+}
+function drawImpact(amountIn) {
+  const W = 420, H = 260, L = 44, R = 12, T = 12, B = 34;
+  const s = swapSides();
+  if (s.rIn === 0n || s.rOut === 0n) { $("impactChart").innerHTML = `<div class="muted">Pool is empty.</div>`; return; }
+  const rIn = num(s.rIn, s.dIn), rOut = num(s.rOut, s.dOut), spot = rOut / rIn;
+  const impactAt = (frac) => { const a = rIn * frac; const out = a * 0.997 * rOut / (rIn + a * 0.997); return (1 - (out / a) / spot) * 100; };
+  const maxFrac = 1.0, X = (f) => L + f / maxFrac * (W - L - R), Y = (p) => T + (1 - p / 60) * (H - T - B);
+  let d = "";
+  for (let i = 1; i <= 100; i++) { const f = maxFrac * i / 100; const p = Math.min(60, impactAt(f)); d += `${d ? "L" : "M"}${X(f).toFixed(1)},${Y(p).toFixed(1)} `; }
+  const cur = amountIn > 0n ? Math.min(maxFrac, num(amountIn, s.dIn) / rIn) : 0;
+  const curP = cur > 0 ? Math.min(60, impactAt(cur)) : 0;
+  const grid = [0, 10, 20, 30, 40, 50, 60].map(p => `<line x1="${L}" x2="${W - R}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${L - 6}" y="${Y(p) + 4}" fill="var(--muted)" font-size="10" text-anchor="end">${p}%</text>`).join("");
+  const xt = [0, 0.25, 0.5, 0.75, 1].map(f => `<text x="${X(f)}" y="${H - 18}" fill="var(--muted)" font-size="10" text-anchor="middle">${f * 100}%</text>`).join("");
+  $("impactChart").innerHTML = `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="price impact versus trade size">
+    ${grid}${xt}
+    <text x="${W - R}" y="${H - 4}" fill="var(--muted)" font-size="11" text-anchor="end">trade size, % of reserve ${s.sIn}</text>
+    <path d="${d}" fill="none" stroke="var(--danger)" stroke-width="2"/>
+    ${cur > 0 ? `<circle cx="${X(cur)}" cy="${Y(curP)}" r="5" fill="var(--text)"/><text x="${X(cur) + 8}" y="${Y(curP) - 8}" fill="var(--text)" font-size="11">your trade · ${fmtN(curP, 2)}%</text>` : ""}
+  </svg>`;
+}
+
+// ------------------------------------------------------------------ actions
+async function doSwap() {
+  const s = swapSides();
+  let amountIn; try { amountIn = parse($("swapIn").value, s.dIn); } catch (e) { return toast(decodeError(e), "err"); }
+  let to = $("swapTo").value.trim() || S.me;
+  if (!ethers.isAddress(to)) return toast("Recipient: invalid address", "err");
+  const out = getAmountOut(amountIn, s.rIn, s.rOut);
+  const minOut = minWithSlip(out, $("slip").value);
+  if (!(await ensureAllowance(s.tIn, amountIn, s.sIn))) return;
+  await send(`Swap ${$("swapIn").value} ${s.sIn} → ${s.sOut}`, () => S.amm.swap(s.tIn.target, amountIn, minOut, to));
+}
+async function doAdd() {
+  const p = addPreview();
+  if (!p) return toast("Enter both amounts.", "err");
+  let a, b; try { a = parse($("addA").value, S.decA); b = parse($("addB").value, S.decB); } catch (e) { return toast(decodeError(e), "err"); }
+  if (!(await ensureAllowance(S.A, p.usedA, S.symA))) return;
+  if (!(await ensureAllowance(S.B, p.usedB, S.symB))) return;
+  await send("Add liquidity", () => S.amm.addLiquidity(a, b, minWithSlip(p.shares, $("slipAdd").value)));
+}
+async function doRemove() {
+  const sh = remShares();
+  if (sh === 0n || S.supply === 0n) return toast("Enter shares to burn.", "err");
+  const a = sh * S.rA / S.supply, b = sh * S.rB / S.supply;
+  await send(`Remove ${sh.toLocaleString()} shares`, () =>
+    S.amm.removeLiquidity(sh, minWithSlip(a, $("slipRem").value), minWithSlip(b, $("slipRem").value)));
+}
+function tokAmt(dec) { return parse($("tokAmt").value, dec); }
+
+// ------------------------------------------------------------------ wiring
+$("modeLocal").onclick = () => setMode("local");
+$("modeWallet").onclick = () => setMode("wallet");
+$("connectBtn").onclick = connect;
+$("refreshBtn").onclick = refresh;
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + b.dataset.tab));
+});
+$("broadcastFile").onchange = async (ev) => {
+  const f = ev.target.files?.[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    const tx = (j.transactions || []).find(t => t.contractName === "MiniAMM" && t.contractAddress);
+    if (!tx) throw new Error("MiniAMM deployment not found in this file.");
+    $("poolAddr").value = ethers.getAddress(tx.contractAddress);
+    log("Pool address read from broadcast file", "ok");
+  } catch (e) { toast(decodeError(e), "err"); }
+};
+$("swapIn").oninput = updateSwap;
+$("slip").oninput = updateSwap;
+$("flipBtn").onclick = () => { S.aToB = !S.aToB; updateSwap(); };
+$("swapBtn").onclick = doSwap;
+$("addA").oninput = () => {
+  if ($("autoRatio").checked && S.rA > 0n) { try { $("addB").value = ethers.formatUnits(quote(parse($("addA").value, S.decA), S.rA, S.rB), S.decB); } catch {} }
+  updateAdd();
+};
+$("addB").oninput = () => {
+  if ($("autoRatio").checked && S.rB > 0n) { try { $("addA").value = ethers.formatUnits(quote(parse($("addB").value, S.decB), S.rB, S.rA), S.decA); } catch {} }
+  updateAdd();
+};
+$("addBtn").onclick = doAdd;
+$("remPct").oninput = setRemoveFromPct;
+$("remShares").oninput = updateRemove;
+$("remMax").onclick = () => { $("remPct").value = 100; setRemoveFromPct(); };
+$("remBtn").onclick = doRemove;
+$("mintA").onclick = () => send(`Mint ${$("tokAmt").value} ${S.symA}`, () => S.A.mint(S.me, tokAmt(S.decA)));
+$("mintB").onclick = () => send(`Mint ${$("tokAmt").value} ${S.symB}`, () => S.B.mint(S.me, tokAmt(S.decB)));
+$("donA").onclick = () => send(`Donate ${$("tokAmt").value} ${S.symA}`, () => S.A.transfer(S.amm.target, tokAmt(S.decA)));
+$("donB").onclick = () => send(`Donate ${$("tokAmt").value} ${S.symB}`, () => S.B.transfer(S.amm.target, tokAmt(S.decB)));
+$("syncBtn").onclick = () => send("sync()", () => S.amm.sync());
+$("skimBtn").onclick = () => send("skim()", () => S.amm.skim(S.me));
+
+// ------------------------------------------------------------------ init
+fillAccounts();
+$("rpcUrl").value = store.get("rpc", "http://127.0.0.1:8545");
+$("poolAddr").value = store.get("pool", "");
+setMode(store.get("mode", "local"));
+log("Ready. Run <span class='mono'>./start.sh</span> (or anvil + DeployLocal), then Connect.");
+const qPool = new URLSearchParams(location.search).get("pool");
+if (qPool && ethers.isAddress(qPool)) { $("poolAddr").value = ethers.getAddress(qPool); setMode("local"); connect(); }
+</script>
+</body>
+</html>
